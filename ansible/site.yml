@@ -1,0 +1,45 @@
+---
+- name: nginx 설치와 설정
+  hosts: localhost
+  connection: local
+  become: true
+  tasks:
+    - name: nginx 설치
+      ansible.builtin.dnf:
+        name: nginx
+        state: present
+
+    - name: 상태 확인용 /health 설정
+      ansible.builtin.copy:
+        dest: /etc/nginx/default.d/health.conf
+        content: |
+          location = /health {
+              default_type text/plain;
+              return 200 "ok\n";
+          }
+        mode: "0644"
+      notify: nginx 반영
+
+    - name: 웹 페이지 배포
+      ansible.builtin.copy:
+        dest: /usr/share/nginx/html/index.html
+        content: "ops-lab managed by ansible\n"
+        mode: "0644"
+
+    - name: nginx 실행과 부팅 시 자동 시작
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: nginx 설정 검사
+      ansible.builtin.command: nginx -t
+      changed_when: false
+      listen: nginx 반영
+
+    - name: nginx 다시 읽기
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+      listen: nginx 반영
